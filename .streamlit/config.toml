@@ -1,0 +1,11 @@
+# App-wide theme for the Hypertension Patterns Explorer (design option C:
+# clinical colours with academic, journal-style headings).
+# Streamlit reads this file automatically when you run: streamlit run app.py
+
+[theme]
+base = "light"
+primaryColor = "#0F6E74"               # deep teal: buttons, sliders, selected options
+backgroundColor = "#F5F7F9"            # soft grey-blue page background
+secondaryBackgroundColor = "#E8EEF1"   # sidebar and input boxes
+textColor = "#1B2A41"                  # navy text
+font = "sans serif"

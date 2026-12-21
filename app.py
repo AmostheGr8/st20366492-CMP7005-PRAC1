@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
+import plotly.io as pio
 import streamlit as st
 
 # -----------------------------------
@@ -30,10 +32,17 @@ st.set_page_config(
 
 DATA_PATH = Path(__file__).parent / "data" / "processed" / "hypertension_cleaned.csv"
 
-# Same colours as the analysis notebook
-MAIN_COLOUR = "#257de0"     # blue
-SECOND_COLOUR = "#f47230"   # orange
-MUTED_COLOUR = "#666666"    # grey
+# Design: clinical colours (teal and navy) with journal-style serif headings.
+# The page-wide colours are also set in .streamlit/config.toml.
+MAIN_COLOUR = "#0F6E74"     # deep teal (main accent)
+SECOND_COLOUR = "#D98E04"   # amber (second group in comparisons)
+NAVY = "#1B2A41"            # text and headings
+DARK_TEAL = "#0B3D45"       # darkest shade, used in the header band and heatmap
+MUTED_COLOUR = "#6B7785"    # grey for reference lines and notes
+BORDER = "#DDE5EA"          # light border around cards
+
+STUDENT_ID = "st20366492"
+MODULE = "CMP7005 PRAC1"
 
 # Saving to CSV loses the category order, so it is set again here
 CATEGORY_ORDERS = {
@@ -54,6 +63,139 @@ CATEGORY_ORDERS = {
     "Family_History_HTN": ["No", "Yes"],
     "Gender": ["Female", "Male"],
 }
+
+
+# -----------------------------------
+# VISUAL STYLE
+# -----------------------------------
+
+# One shared style for every Plotly chart, so they look like a matching set of figures
+pio.templates["clinical"] = go.layout.Template(
+    layout=dict(
+        font=dict(family="Source Sans Pro, 'Source Sans 3', 'Segoe UI', sans-serif", size=13, color=NAVY),
+        colorway=[MAIN_COLOUR, SECOND_COLOUR, NAVY, MUTED_COLOUR],
+        paper_bgcolor="white",
+        plot_bgcolor="white",
+        xaxis=dict(showgrid=False, linecolor="#B8C4CC", ticks="outside", tickcolor="#B8C4CC"),
+        yaxis=dict(gridcolor="#E6ECEF", zeroline=False, linecolor="#B8C4CC"),
+        hoverlabel=dict(bgcolor="white", bordercolor=MAIN_COLOUR, font=dict(color=NAVY)),
+    )
+)
+pio.templates.default = "plotly_white+clinical"
+
+# Page styling: serif headings (journal feel), white cards, header band and footer
+st.markdown(
+    f"""
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap');
+
+    .block-container {{ padding-top: 2rem; max-width: 1250px; }}
+
+    h1, h2, h3 {{
+        font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif !important;
+        color: {NAVY} !important;
+        font-weight: 600 !important;
+    }}
+
+    /* Header band at the top of every page */
+    .hp-header {{
+        background: linear-gradient(135deg, {DARK_TEAL} 0%, {MAIN_COLOUR} 100%);
+        color: white;
+        border-radius: 10px;
+        padding: 1.4rem 1.8rem 1.3rem 1.8rem;
+        margin-bottom: 1.1rem;
+    }}
+    .hp-kicker {{
+        font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85;
+    }}
+    .hp-title {{
+        font-family: 'Source Serif 4', Georgia, serif;
+        font-size: 2.3rem; font-weight: 600; line-height: 1.15; margin: 0.3rem 0 0.35rem 0;
+    }}
+    .hp-question {{ font-size: 1.08rem; font-style: italic; opacity: 0.92; }}
+
+    /* Key numbers as white cards with a teal top edge */
+    [data-testid="stMetric"] {{
+        background: white; border: 1px solid {BORDER}; border-top: 4px solid {MAIN_COLOUR};
+        border-radius: 8px; padding: 0.9rem 1.1rem;
+    }}
+    [data-testid="stMetricValue"] {{
+        font-family: 'Source Serif 4', Georgia, serif; color: {NAVY};
+    }}
+
+    /* Charts sit on white cards, like figures in a report */
+    [data-testid="stPlotlyChart"] {{
+        background: white; border: 1px solid {BORDER}; border-radius: 8px; padding: 0.6rem;
+    }}
+    .fig-caption {{
+        font-size: 0.9rem; color: #4A5868; line-height: 1.45;
+        margin: 0.35rem 0 1.4rem 0; padding-left: 0.2rem;
+    }}
+    .fig-caption b {{ color: {NAVY}; }}
+
+    /* Numbered key-finding cards */
+    .finding-grid {{
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.9rem;
+        margin-bottom: 0.6rem;
+    }}
+    .finding-card {{
+        background: white; border: 1px solid {BORDER}; border-left: 4px solid {MAIN_COLOUR};
+        border-radius: 8px; padding: 1rem 1.1rem;
+    }}
+    .finding-num {{
+        font-family: 'Source Serif 4', Georgia, serif; font-size: 1.9rem; font-weight: 600;
+        color: {MAIN_COLOUR}; line-height: 1;
+    }}
+    .finding-title {{ font-weight: 600; color: {NAVY}; margin: 0.45rem 0 0.35rem 0; }}
+    .finding-text {{ font-size: 0.92rem; color: #3A4756; line-height: 1.45; }}
+
+    /* Sidebar */
+    [data-testid="stSidebar"] {{ border-right: 1px solid {BORDER}; }}
+    .sb-title {{
+        font-family: 'Source Serif 4', Georgia, serif; font-size: 1.45rem; font-weight: 600;
+        color: {NAVY}; line-height: 1.2;
+    }}
+    .sb-sub {{ font-size: 0.8rem; color: {MUTED_COLOUR}; letter-spacing: 0.08em;
+               text-transform: uppercase; margin-bottom: 0.6rem; }}
+
+    /* Footer */
+    .hp-footer {{
+        margin-top: 2.5rem; padding-top: 0.9rem; border-top: 1px solid {BORDER};
+        font-size: 0.82rem; color: {MUTED_COLOUR}; line-height: 1.6;
+    }}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+def page_header(title: str, question: str = "") -> None:
+    """Teal header band at the top of every page: module, title and guiding question."""
+    question_html = f'<div class="hp-question">{question}</div>' if question else ""
+    st.markdown(
+        f'<div class="hp-header">'
+        f'<div class="hp-kicker">Hypertension Patterns Explorer · {MODULE}</div>'
+        f'<div class="hp-title">{title}</div>{question_html}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def show_figure(fig, number: int, caption: str) -> None:
+    """Show a chart on a white card with a report-style caption: 'Figure 1. ...'."""
+    st.plotly_chart(fig, theme=None)   # theme=None keeps our own chart style
+    st.markdown(f'<p class="fig-caption"><b>Figure {number}.</b> {caption}</p>',
+                unsafe_allow_html=True)
+
+
+def show_footer() -> None:
+    """Footer at the bottom of every page."""
+    st.markdown(
+        f'<div class="hp-footer">Hypertension Patterns Explorer · {MODULE} · Student {STUDENT_ID}<br>'
+        f'Data: 5,000 anonymised patient records (hypertension_dataset_5000.csv), cleaned as '
+        f'described in the project notebook.<br>'
+        f'Educational tool – not for diagnosis or individual treatment decisions.</div>',
+        unsafe_allow_html=True,
+    )
 
 
 # -----------------------------------
@@ -135,7 +277,7 @@ OUTCOMES = {
 SPLIT_OPTIONS = {"No split": None, "Gender": "Gender", "Age group": "Age_Group"}
 SPLIT_COLOURS = {
     "Gender": [MAIN_COLOUR, SECOND_COLOUR],
-    "Age_Group": ["#a9c9f2", "#6ba5ea", MAIN_COLOUR, "#0d3b73"],
+    "Age_Group": ["#B8DEDF", "#6FB7B9", MAIN_COLOUR, DARK_TEAL],
 }
 SMALL_GROUP = 30   # groups with fewer patients are flagged as unreliable
 
@@ -170,13 +312,19 @@ def rate_chart(table: pd.DataFrame, group_col: str, group_label: str, split_col:
         textposition="outside", cliponaxis=False,
         hovertemplate="%{x}<br>Hypertension: %{y:.1f}%<br>"
                       "%{customdata[1]:,} of %{customdata[0]:,} patients<extra></extra>")
-    fig.add_hline(y=overall_rate, line_dash="dash", line_color=MUTED_COLOUR,
-                  annotation_text=f"All selected patients: {overall_rate:.0f}%",
-                  annotation_position="top right")
+    # Dashed reference line for all selected patients. Its label goes in the legend row
+    # above the chart (not on the chart), so it can never cover a bar or a percentage.
+    fig.add_hline(y=overall_rate, line_dash="dash", line_color=MUTED_COLOUR)
+    fig.add_trace(go.Scatter(x=[None], y=[None], mode="lines", hoverinfo="skip",
+                             line=dict(dash="dash", color=MUTED_COLOUR),
+                             name=f"All selected patients: {overall_rate:.0f}%"))
     fig.update_layout(
-        xaxis_title=group_label, yaxis_title=f"Patients with hypertension (%) – {outcome_name}",
-        yaxis_range=[0, min(100, table["rate"].max() * 1.2 + 5)],
-        legend_title_text="", margin=dict(t=30, b=10), height=450)
+        showlegend=True,
+        xaxis_title=group_label, yaxis_title="Patients with hypertension (%)",
+        yaxis_range=[0, min(105, table["rate"].max() * 1.2 + 5)],
+        # Legend in a row above the chart, so it is never cut off
+        legend=dict(title_text="", orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
+        margin=dict(t=50, b=10), height=450)
     return fig
 
 
@@ -188,16 +336,17 @@ def cramers_v(data: pd.DataFrame, column: str, outcome_col: str = "Hypertension_
     return (chi2 / (observed.sum() * (min(observed.shape) - 1))) ** 0.5
 
 
-def count_chart(df: pd.DataFrame, column: str, title: str, label: str):
-    """Bar chart of how many patients fall into each group of a column, with percentages."""
+def count_chart(df: pd.DataFrame, column: str, label: str):
+    """Bar chart of how many patients fall into each group of a column, with percentages.
+    The chart has no title of its own: a 'Figure X.' caption is shown underneath instead."""
     counts = df[column].value_counts(sort=False).rename_axis(label).reset_index(name="Patients")
     counts["Share"] = (counts["Patients"] / counts["Patients"].sum() * 100).round(1)
     counts["Label"] = counts.apply(lambda row: f"{row['Patients']:,} ({row['Share']:.0f}%)", axis=1)
-    fig = px.bar(counts, x=label, y="Patients", text="Label", title=title,
+    fig = px.bar(counts, x=label, y="Patients", text="Label",
                  color_discrete_sequence=[MAIN_COLOUR])
     fig.update_traces(textposition="outside", cliponaxis=False,
                       hovertemplate=f"{label}: %{{x}}<br>Patients: %{{y:,}}<extra></extra>")
-    fig.update_layout(yaxis_title="Number of patients", margin=dict(t=60, b=10),
+    fig.update_layout(yaxis_title="Number of patients", margin=dict(t=30, b=10), height=380,
                       yaxis_range=[0, counts["Patients"].max() * 1.2])
     return fig
 
@@ -217,7 +366,11 @@ df = load_data(DATA_PATH)
 # SIDEBAR
 # -----------------------------------
 
-st.sidebar.title("🩺 Hypertension Patterns")
+st.sidebar.markdown(
+    '<div class="sb-title">Hypertension Patterns</div>'
+    '<div class="sb-sub">Explorer for clinical staff</div>',
+    unsafe_allow_html=True,
+)
 
 page = st.sidebar.radio(
     "Navigation",
@@ -240,8 +393,7 @@ st.sidebar.caption(
 
 if page == "Data Overview":
 
-    st.title("Data Overview")
-    st.write("**What is our patient population like?**")
+    page_header("Data Overview", "What is our patient population like?")
     show_disclaimer()
 
     # Key numbers
@@ -256,11 +408,11 @@ if page == "Data Overview":
         st.metric("Patients", f"{total_patients:,}")
 
     with col2:
-        st.metric("Hypertension – dataset (130/80)", f"{rate_us:.1f}%",
+        st.metric("Dataset label (130/80)", f"{rate_us:.1f}%",
                   help="Systolic 130+ or diastolic 80+ mmHg (US ACC/AHA 2017 threshold).")
 
     with col3:
-        st.metric("Hypertension – UK NICE (140/90)", f"{rate_uk:.1f}%",
+        st.metric("UK NICE (140/90)", f"{rate_uk:.1f}%",
                   help="Systolic 140+ or diastolic 90+ mmHg (UK NICE clinic threshold).")
 
     with col4:
@@ -284,19 +436,22 @@ if page == "Data Overview":
     col_left, col_right = st.columns(2)
 
     with col_left:
-        st.plotly_chart(count_chart(df, "Age_Group", "Patients by age group", "Age group"))
+        show_figure(count_chart(df, "Age_Group", "Age group (years)"), 1,
+                    "Patients by age group. Labels show the number and share of all patients.")
 
     with col_right:
-        st.plotly_chart(count_chart(df, "BMI_Category", "Patients by BMI category", "BMI category"))
+        show_figure(count_chart(df, "BMI_Category", "BMI category"), 2,
+                    "Patients by BMI category.")
 
     col_left, col_right = st.columns(2)
 
     with col_left:
-        st.plotly_chart(count_chart(df, "Salt_Intake", "Patients by salt intake", "Salt intake"))
+        show_figure(count_chart(df, "Salt_Intake", "Salt intake"), 3,
+                    "Patients by self-reported salt intake.")
 
     with col_right:
-        st.plotly_chart(count_chart(df, "Physical_Activity", "Patients by physical activity",
-                                    "Physical activity"))
+        show_figure(count_chart(df, "Physical_Activity", "Physical activity"), 4,
+                    "Patients by self-reported physical activity level.")
 
     st.divider()
 
@@ -329,8 +484,7 @@ if page == "Data Overview":
 
 elif page == "Explore Risk Factors":
 
-    st.title("Explore Risk Factors")
-    st.write("**How does hypertension vary across groups of patients?**")
+    page_header("Explore Risk Factors", "How does hypertension vary across groups of patients?")
     show_disclaimer()
 
     # --- Choices -------------------------------------------------
@@ -376,7 +530,11 @@ elif page == "Explore Risk Factors":
 
     # --- Chart ----------------------------------------------------
     table = rate_table(selected, factor_col, outcome_col, split_col)
-    st.plotly_chart(rate_chart(table, factor_col, factor_label, split_col, overall_rate, outcome_label))
+    split_text = "" if split_col is None else f", compared by {split_label.lower()}"
+    show_figure(rate_chart(table, factor_col, factor_label, split_col, overall_rate, outcome_label), 1,
+                f"Hypertension rate by {factor_label.lower()}{split_text} ({outcome_label}). "
+                f"The dashed line shows the rate for all selected patients. "
+                f"Hover over a bar to see patient numbers.")
 
     # --- Plain-English summary -------------------------------------
     by_group = rate_table(selected, factor_col, outcome_col)
@@ -410,26 +568,30 @@ elif page == "Explore Risk Factors":
 
 elif page == "Key Findings":
 
-    st.title("Key Findings")
-    st.write("**What matters most in this patient population?**")
+    page_header("Key Findings", "What matters most in this patient population?")
     show_disclaimer()
 
     st.subheader("Five key takeaways")
-    st.markdown(
-        """
-        1. **Age is the strongest single factor.** Hypertension rises from 17% of patients aged
-           18–39 to 66% of those aged 75+.
-        2. **Salt and physical activity are the strongest modifiable factors.** Rates rise from
-           18% (low salt) to 54% (very high salt), and fall from 49% (sedentary) to 19% (active).
-           Both patterns hold after allowing for age.
-        3. **Risky habits add up, at every age.** Patients with none of five risky habits have a
-           17% rate; those with four or more have 63%.
-        4. **Waist size adds information to BMI.** Obese patients with a very high waist have a
-           higher rate (51%) than obese patients without (40%).
-        5. **Men have higher rates than women** (43% vs 27%) at every age, and alcohol shows a
-           steady rise with drinking level in both.
-        """
+    findings = [
+        ("Age is the strongest single factor",
+         "Hypertension rises from 17% of patients aged 18–39 to 66% of those aged 75+."),
+        ("Salt and activity are the strongest modifiable factors",
+         "Rates rise from 18% (low salt) to 54% (very high salt), and fall from 49% (sedentary) "
+         "to 19% (active). Both patterns hold after allowing for age."),
+        ("Risky habits add up, at every age",
+         "Patients with none of five risky habits have a 17% rate; those with four or more have 63%."),
+        ("Waist size adds information to BMI",
+         "Obese patients with a very high waist have a higher rate (51%) than obese patients "
+         "without (40%)."),
+        ("Men have higher rates than women",
+         "43% vs 27%, at every age. Alcohol shows a steady rise with drinking level in both."),
+    ]
+    cards = "".join(
+        f'<div class="finding-card"><div class="finding-num">{number}</div>'
+        f'<div class="finding-title">{title}</div><div class="finding-text">{text}</div></div>'
+        for number, (title, text) in enumerate(findings, start=1)
     )
+    st.markdown(f'<div class="finding-grid">{cards}</div>', unsafe_allow_html=True)
 
     st.divider()
 
@@ -446,9 +608,11 @@ elif page == "Key Findings":
     fig.update_layout(xaxis_title="Strength of association (Cramér's V: 0 = none, higher = stronger)",
                       yaxis_title="", height=520, margin=dict(t=10, b=10),
                       xaxis_range=[0, ranking["Strength"].max() * 1.15])
-    st.plotly_chart(fig)
-    st.caption("Cramér's V compares factors on one scale. Roughly: 0.1 = weak, 0.2 = moderate, "
-               "0.3+ = fairly strong. All factors shown are statistically significant (p < 0.001).")
+    show_figure(fig, 1,
+                "Strength of association between each factor and hypertension (dataset label, "
+                "all 5,000 patients). Cramér's V compares factors on one scale. Roughly: 0.1 = weak, "
+                "0.2 = moderate, 0.3+ = fairly strong. All factors shown are statistically "
+                "significant (p < 0.001).")
 
     st.divider()
 
@@ -464,17 +628,18 @@ elif page == "Key Findings":
     cell_text = rate_grid.astype(int).astype(str) + "%<br>n=" + count_grid.astype(str)
     cell_text = cell_text.where(count_grid >= SMALL_GROUP, cell_text + "*")
 
-    heatmap = px.imshow(rate_grid, color_continuous_scale=["#eaf2fc", MAIN_COLOUR, "#0d3b73"],
+    heatmap = px.imshow(rate_grid, color_continuous_scale=["#EEF6F6", MAIN_COLOUR, DARK_TEAL],
                         zmin=0, zmax=100, aspect="auto",
                         labels=dict(x="Age group (years)", y="Number of risky lifestyle habits",
                                     color="Hypertension (%)"))
     heatmap.update_traces(text=cell_text.values, texttemplate="%{text}",
                           hovertemplate="Age %{x}, %{y} habits<br>Hypertension: %{z:.0f}%<extra></extra>")
     heatmap.update_layout(height=430, margin=dict(t=10, b=10))
-    st.plotly_chart(heatmap)
-    st.caption(f"* Fewer than {SMALL_GROUP} patients – interpret with caution. "
-               "Risky habits: high or very high salt, sedentary, heavy drinking, current smoking, "
-               "high or very high stress.")
+    show_figure(heatmap, 2,
+                f"Hypertension rate by age group and number of risky lifestyle habits (n = patients "
+                f"in each cell). Risky habits: high or very high salt, sedentary, heavy drinking, "
+                f"current smoking, high or very high stress. * Fewer than {SMALL_GROUP} patients – "
+                f"interpret with caution.")
     st.success("Even among patients aged 18–39, those with four or more risky habits have a higher "
                "rate (45%) than the clinic average (35%). Lifestyle advice is relevant at every age.")
 
@@ -485,7 +650,7 @@ elif page == "Key Findings":
 
 elif page == "About & Limitations":
 
-    st.title("About & Limitations")
+    page_header("About & Limitations", "What can and can't this app tell us?")
     show_disclaimer()
 
     st.subheader("About this app")
@@ -527,3 +692,10 @@ elif page == "About & Limitations":
         notebook in this repository. Source code: `app.py`. Data: `data/processed/hypertension_cleaned.csv`.
         """
     )
+
+
+# -----------------------------------
+# FOOTER (every page)
+# -----------------------------------
+
+show_footer()
